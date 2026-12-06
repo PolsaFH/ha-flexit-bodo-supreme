@@ -127,6 +127,12 @@
       },
       "quiet_bath": {
         "name": "Quiet bath"
+      },
+      "humidity_sensor": {
+        "name": "Humidity sensor"
+      },
+      "air_quality_sensor": {
+        "name": "Air quality sensor"
       }
     },
     "select": {

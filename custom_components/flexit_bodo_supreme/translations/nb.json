@@ -127,6 +127,12 @@
       },
       "quiet_bath": {
         "name": "Stille bad"
+      },
+      "humidity_sensor": {
+        "name": "Fuktsensor"
+      },
+      "air_quality_sensor": {
+        "name": "Luftkvalitetssensor"
       }
     },
     "select": {

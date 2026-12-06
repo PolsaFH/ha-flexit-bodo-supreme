@@ -41,6 +41,9 @@ async def async_setup_entry(
     entities: list[SwitchEntity] = [
         FlexitSwitch(coordinator, d) for d in SWITCHES if coordinator.has(d.param)
     ]
+    for key, param in (("humidity_sensor", P.HUMIDITY_CONTROL), ("air_quality_sensor", P.AIR_QUALITY_CONTROL)):
+        if coordinator.has(param):
+            entities.append(FlexitControlSwitch(coordinator, key, param))
     if coordinator.has(P.HUMIDITY_CONTROL):
         entities.append(FlexitQuietBathSwitch(coordinator, "quiet_bath"))
     async_add_entities(entities)
@@ -60,6 +63,41 @@ class FlexitSwitch(FlexitEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.coordinator.async_write({self._param: 1})
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_write({self._param: 0})
+
+
+class FlexitControlSwitch(FlexitEntity, SwitchEntity):
+    """On/off view of a 3-state sensor control (off / auto / manual).
+
+    Off writes 0. On goes back to the last mode that was on (manual or
+    auto), or auto if none is known.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator, key: str, param: int) -> None:
+        super().__init__(coordinator, key)
+        self._param = param
+        self._last_on = 1
+        self._attr_icon = "mdi:water-percent" if param == P.HUMIDITY_CONTROL else "mdi:air-filter"
+
+    @property
+    def is_on(self) -> bool | None:
+        value = protocol.as_uint(self.coordinator.value(self._param))
+        if value is None:
+            return None
+        if value in (1, 2):
+            self._last_on = value
+        return value != 0
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        if self._param == P.HUMIDITY_CONTROL and self.coordinator.quiet_active:
+            # Ending quiet bath puts back the mode it saved.
+            await self.coordinator.async_stop_quiet()
+            return
+        await self.coordinator.async_write({self._param: self._last_on})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.async_write({self._param: 0})

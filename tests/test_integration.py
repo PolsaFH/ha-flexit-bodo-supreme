@@ -117,3 +117,20 @@ async def test_quiet_bath_restore_retries_when_fan_offline(hass: HomeAssistant, 
     await hass.async_block_till_done()
     assert fake.registers[P.HUMIDITY_CONTROL] == b"\x01"
     assert hass.states.get(sw).state == "off"
+
+
+async def test_humidity_sensor_switch(hass: HomeAssistant, fan) -> None:
+    fake, _ = fan
+    registry = er.async_get(hass)
+    sw = registry.async_get_entity_id("switch", DOMAIN, f"{DEVICE_ID}_humidity_sensor")
+    sel = registry.async_get_entity_id("select", DOMAIN, f"{DEVICE_ID}_humidity_control")
+    assert hass.states.get(sw).state == "on"
+    await hass.services.async_call("select", "select_option", {"entity_id": sel, "option": "manual"}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {"entity_id": sw}, blocking=True)
+    assert fake.registers[P.HUMIDITY_CONTROL] == b"\x00"
+    assert hass.states.get(sw).state == "off"
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    assert fake.registers[P.HUMIDITY_CONTROL] == b"\x02"  # back to manual, not auto
+    aq = registry.async_get_entity_id("switch", DOMAIN, f"{DEVICE_ID}_air_quality_sensor")
+    await hass.services.async_call("switch", "turn_off", {"entity_id": aq}, blocking=True)
+    assert fake.registers[P.AIR_QUALITY_CONTROL] == b"\x00"

@@ -16,7 +16,7 @@ The Bodø Supreme has no official Home Assistant integration. This integration w
 ## Features
 
 - **Sensors**: temperature, humidity, air quality (relative index), fan speed, boost time remaining
-- **Switches**: Boost, 24-hour mode, scheduled silent mode, interval ventilation, motion sensor, light sensor, allow cloud (turn off to keep the fan off Flexit's servers)
+- **Switches**: Boost, 24-hour mode, humidity sensor, air quality sensor, scheduled silent mode, interval ventilation, motion sensor, light sensor, allow cloud (turn off to keep the fan off Flexit's servers)
 - **Quiet bath**: turns humidity control off and stops a running boost for a set time (default 120 min), then restores the previous mode. There is a switch, a duration number, and the action `flexit_bodo_supreme.start_quiet_bath` (optional `minutes`) for automations. The end time is stored, so a restart of Home Assistant still restores it.
 - **Humidity control**: off / auto / manual threshold, threshold 40–80 % (manual mode only), airflow when humidity triggers (60 / 90 / 115 m³/h; 60 is the quiet one), run-on time, excess-humidity sensor
 - **Air quality and temperature control**: mode, threshold and airflow
