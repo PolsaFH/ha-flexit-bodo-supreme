@@ -2,24 +2,212 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Flexit Bodø Supreme",
-        "description": "The easiest way to find the IP address is to set a static/reserved IP for the fan in your router. The device ID (16 characters) and PIN (4 digits) are the same ones you use in the Flexit Fans app.",
+        "title": "Connect Flexit Bodø Supreme",
+        "description": "Give the fan a fixed IP in your router. Device ID (16 characters) and PIN are the same as in the Flexit Fans app (default PIN 1111).",
         "data": {
           "name": "Name",
           "host": "IP address",
           "port": "Port",
           "device_id": "Device ID (16 characters)",
-          "pin": "PIN (4 digits)"
+          "pin": "PIN"
+        }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "pin": "PIN"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not reach the fan. Check the IP address and that the fan is on the same network.",
-      "invalid_pin": "PIN must be exactly 4 digits.",
+      "cannot_connect": "Could not reach the fan. Check IP, device ID and PIN.",
       "unknown": "Unexpected error."
     },
     "abort": {
-      "already_configured": "This fan is already configured."
+      "already_configured": "This fan is already configured.",
+      "reconfigure_successful": "Connection updated.",
+      "unique_id_mismatch": "This is a different fan."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Update interval (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "30–600 s. Below about 60 s the air quality reading can become unstable."
+        }
+      }
+    }
+  },
+  "services": {
+    "start_quiet_bath": {
+      "name": "Start quiet bath",
+      "description": "Turns humidity control off (and stops boost) for a while, then turns it back on.",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long. Without a value, 'Quiet bath duration' is used."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "air_quality": {
+        "name": "Air quality"
+      },
+      "speed": {
+        "name": "Fan speed"
+      },
+      "boost_remaining": {
+        "name": "Boost remaining"
+      },
+      "quiet_until": {
+        "name": "Quiet bath ends"
+      }
+    },
+    "binary_sensor": {
+      "humidity_high": {
+        "name": "High humidity"
+      },
+      "air_quality_bad": {
+        "name": "Poor air quality"
+      },
+      "temperature_high": {
+        "name": "High temperature"
+      },
+      "motion": {
+        "name": "Motion"
+      },
+      "light": {
+        "name": "Light"
+      },
+      "afterrun_running": {
+        "name": "Run-on active"
+      },
+      "interval_running": {
+        "name": "Interval ventilation running"
+      },
+      "silent_running": {
+        "name": "Silent mode running"
+      }
+    },
+    "switch": {
+      "boost": {
+        "name": "Boost"
+      },
+      "mode_24h": {
+        "name": "24-hour mode"
+      },
+      "silent_mode": {
+        "name": "Silent mode (scheduled)"
+      },
+      "interval_mode": {
+        "name": "Interval ventilation"
+      },
+      "motion_sensor": {
+        "name": "Motion sensor"
+      },
+      "light_sensor": {
+        "name": "Light sensor"
+      },
+      "cloud_allowed": {
+        "name": "Allow cloud (Flexit server)"
+      },
+      "quiet_bath": {
+        "name": "Quiet bath"
+      },
+      "humidity_sensor": {
+        "name": "Humidity sensor"
+      },
+      "air_quality_sensor": {
+        "name": "Air quality sensor"
+      }
+    },
+    "select": {
+      "humidity_control": {
+        "name": "Humidity control",
+        "state": {
+          "off": "Off",
+          "auto": "Auto",
+          "manual": "Manual threshold"
+        }
+      },
+      "airflow_humidity": {
+        "name": "Airflow on humidity (m³/h)"
+      },
+      "air_quality_control": {
+        "name": "Air quality control",
+        "state": {
+          "off": "Off",
+          "auto": "Auto",
+          "manual": "Manual threshold"
+        }
+      },
+      "airflow_air_quality": {
+        "name": "Airflow on poor air (m³/h)"
+      },
+      "temperature_control": {
+        "name": "Temperature control",
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "inverted": "Inverted"
+        }
+      },
+      "airflow_temperature": {
+        "name": "Airflow on temperature (m³/h)"
+      },
+      "airflow_motion": {
+        "name": "Airflow on motion/light (m³/h)"
+      },
+      "airflow_24h": {
+        "name": "Airflow 24-hour mode (m³/h)"
+      },
+      "airflow_interval": {
+        "name": "Airflow interval (m³/h)"
+      }
+    },
+    "number": {
+      "humidity_setpoint": {
+        "name": "Humidity threshold"
+      },
+      "afterrun_minutes": {
+        "name": "Run-on time"
+      },
+      "air_quality_setpoint": {
+        "name": "Air quality threshold"
+      },
+      "temperature_setpoint": {
+        "name": "Temperature threshold"
+      },
+      "quiet_minutes": {
+        "name": "Quiet bath duration"
+      }
+    },
+    "time": {
+      "silent_start": {
+        "name": "Silent mode start"
+      },
+      "silent_end": {
+        "name": "Silent mode end"
+      }
+    }
+  },
+  "exceptions": {
+    "write_failed": {
+      "message": "Could not write to the fan: {error}"
     }
   }
 }

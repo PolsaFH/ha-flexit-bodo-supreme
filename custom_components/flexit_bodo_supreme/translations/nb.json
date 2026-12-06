@@ -3,23 +3,211 @@
     "step": {
       "user": {
         "title": "Koble til Flexit Bodø Supreme",
-        "description": "IP-adressen finner du enklest ved å sette en fast/statisk IP for viften i ruteren din. Enhets-ID (16 tegn) og PIN (4 siffer) er de samme du bruker i Flexit Fans-appen.",
+        "description": "Gi viften fast IP i ruteren. Enhets-ID (16 tegn) og PIN er de samme som i Flexit Fans-appen (standard-PIN er 1111).",
         "data": {
           "name": "Navn",
           "host": "IP-adresse",
           "port": "Port",
           "device_id": "Enhets-ID (16 tegn)",
-          "pin": "PIN (4 siffer)"
+          "pin": "PIN"
+        }
+      },
+      "reconfigure": {
+        "title": "Endre tilkobling",
+        "data": {
+          "host": "IP-adresse",
+          "port": "Port",
+          "pin": "PIN"
         }
       }
     },
     "error": {
-      "cannot_connect": "Fikk ikke kontakt med viften. Sjekk IP-adressen og at viften er på samme nettverk.",
-      "invalid_pin": "PIN må være nøyaktig 4 siffer.",
-      "unknown": "Uventet feil oppstod."
+      "cannot_connect": "Fikk ikke kontakt med viften. Sjekk IP, enhets-ID og PIN.",
+      "unknown": "Uventet feil."
     },
     "abort": {
-      "already_configured": "Denne viften er allerede lagt til."
+      "already_configured": "Denne viften er allerede lagt til.",
+      "reconfigure_successful": "Tilkoblingen er oppdatert.",
+      "unique_id_mismatch": "Dette er en annen vifte."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Innstillinger",
+        "data": {
+          "scan_interval": "Oppdateringsintervall (sekunder)"
+        },
+        "data_description": {
+          "scan_interval": "30–600 s. Under ca. 60 s kan luftkvalitetsmålingen bli ustabil."
+        }
+      }
+    }
+  },
+  "services": {
+    "start_quiet_bath": {
+      "name": "Start stille bad",
+      "description": "Skrur av fuktstyringen (og stopper boost) en periode, og slår den på igjen etterpå.",
+      "fields": {
+        "minutes": {
+          "name": "Minutter",
+          "description": "Hvor lenge. Uten verdi brukes «Stille bad varighet»."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "humidity": {
+        "name": "Luftfuktighet"
+      },
+      "air_quality": {
+        "name": "Luftkvalitet"
+      },
+      "speed": {
+        "name": "Hastighet"
+      },
+      "boost_remaining": {
+        "name": "Boost gjenstår"
+      },
+      "quiet_until": {
+        "name": "Stille bad slutter"
+      }
+    },
+    "binary_sensor": {
+      "humidity_high": {
+        "name": "Høy fuktighet"
+      },
+      "air_quality_bad": {
+        "name": "Dårlig luftkvalitet"
+      },
+      "temperature_high": {
+        "name": "Høy temperatur"
+      },
+      "motion": {
+        "name": "Bevegelse"
+      },
+      "light": {
+        "name": "Lys"
+      },
+      "afterrun_running": {
+        "name": "Etterløp aktivt"
+      },
+      "interval_running": {
+        "name": "Intervallventilasjon aktiv"
+      },
+      "silent_running": {
+        "name": "Stillemodus aktiv"
+      }
+    },
+    "switch": {
+      "boost": {
+        "name": "Boost"
+      },
+      "mode_24h": {
+        "name": "24-timers modus"
+      },
+      "silent_mode": {
+        "name": "Stillemodus (tidsstyrt)"
+      },
+      "interval_mode": {
+        "name": "Intervallventilasjon"
+      },
+      "motion_sensor": {
+        "name": "Bevegelsessensor"
+      },
+      "light_sensor": {
+        "name": "Lyssensor"
+      },
+      "cloud_allowed": {
+        "name": "Tillat sky (Flexit-server)"
+      },
+      "quiet_bath": {
+        "name": "Stille bad"
+      },
+      "humidity_sensor": {
+        "name": "Fuktsensor"
+      },
+      "air_quality_sensor": {
+        "name": "Luftkvalitetssensor"
+      }
+    },
+    "select": {
+      "humidity_control": {
+        "name": "Fuktstyring",
+        "state": {
+          "off": "Av",
+          "auto": "Auto",
+          "manual": "Manuell grense"
+        }
+      },
+      "airflow_humidity": {
+        "name": "Luftmengde ved fukt (m³/h)"
+      },
+      "air_quality_control": {
+        "name": "Luftkvalitetsstyring",
+        "state": {
+          "off": "Av",
+          "auto": "Auto",
+          "manual": "Manuell grense"
+        }
+      },
+      "airflow_air_quality": {
+        "name": "Luftmengde ved dårlig luft (m³/h)"
+      },
+      "temperature_control": {
+        "name": "Temperaturstyring",
+        "state": {
+          "off": "Av",
+          "on": "På",
+          "inverted": "Invertert"
+        }
+      },
+      "airflow_temperature": {
+        "name": "Luftmengde ved temperatur (m³/h)"
+      },
+      "airflow_motion": {
+        "name": "Luftmengde ved bevegelse/lys (m³/h)"
+      },
+      "airflow_24h": {
+        "name": "Luftmengde 24-timers modus (m³/h)"
+      },
+      "airflow_interval": {
+        "name": "Luftmengde intervall (m³/h)"
+      }
+    },
+    "number": {
+      "humidity_setpoint": {
+        "name": "Fuktgrense"
+      },
+      "afterrun_minutes": {
+        "name": "Etterløpstid"
+      },
+      "air_quality_setpoint": {
+        "name": "Luftkvalitetsgrense"
+      },
+      "temperature_setpoint": {
+        "name": "Temperaturgrense"
+      },
+      "quiet_minutes": {
+        "name": "Stille bad varighet"
+      }
+    },
+    "time": {
+      "silent_start": {
+        "name": "Stillemodus start"
+      },
+      "silent_end": {
+        "name": "Stillemodus slutt"
+      }
+    }
+  },
+  "exceptions": {
+    "write_failed": {
+      "message": "Fikk ikke skrevet til viften: {error}"
     }
   }
 }

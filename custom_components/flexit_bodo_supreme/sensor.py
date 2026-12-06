@@ -1,8 +1,9 @@
-"""Sensor platform for Flexit Bodø Supreme."""
+"""Sensors."""
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -10,79 +11,98 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import CONCENTRATION_PARTS_PER_MILLION, PERCENTAGE, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, REVOLUTIONS_PER_MINUTE, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FlexitConfigEntry
+from . import protocol
 from .entity import FlexitEntity
-from .protocol import FanStatus
+from .protocol import P
+
+# Read-only, all data comes from the coordinator.
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
-class FlexitSensorEntityDescription(SensorEntityDescription):
-    """Adds the accessor function that pulls this sensor's value off FanStatus."""
+class FlexitSensorDescription(SensorEntityDescription):
+    param: int
+    value_fn: Callable[[bytes | None], float | int | None] = protocol.as_uint
 
-    value_fn: Callable[[FanStatus], int | float]
 
-
-SENSOR_DESCRIPTIONS: tuple[FlexitSensorEntityDescription, ...] = (
-    FlexitSensorEntityDescription(
+SENSORS: tuple[FlexitSensorDescription, ...] = (
+    FlexitSensorDescription(
         key="temperature",
-        name="Temperatur",
+        param=P.TEMPERATURE,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=lambda status: status.temperature_c,
+        value_fn=protocol.as_temperature,
     ),
-    FlexitSensorEntityDescription(
+    FlexitSensorDescription(
         key="humidity",
-        name="Luftfuktighet",
+        param=P.HUMIDITY,
         device_class=SensorDeviceClass.HUMIDITY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda status: status.humidity_pct,
     ),
-    FlexitSensorEntityDescription(
+    FlexitSensorDescription(
+        # Relative index 0-500 from the VOC sensor, not ppm.
         key="air_quality",
-        name="Luftkvalitet",
+        param=P.AIR_QUALITY,
         icon="mdi:air-filter",
         state_class=SensorStateClass.MEASUREMENT,
-        # The fan reports a raw index, not a documented gas concentration -
-        # ppm is used loosely here just to give Home Assistant a unit to
-        # graph against; treat the number as relative, not an absolute ppm reading.
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
-        value_fn=lambda status: status.air_quality,
     ),
-    FlexitSensorEntityDescription(
+    FlexitSensorDescription(
         key="speed",
-        name="Hastighet",
+        param=P.FAN_RPM,
         icon="mdi:fan",
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda status: status.speed,
+    ),
+    FlexitSensorDescription(
+        key="boost_remaining",
+        param=P.BOOST_COUNTDOWN,
+        icon="mdi:timer-outline",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        suggested_unit_of_measurement=UnitOfTime.MINUTES,
+        value_fn=protocol.countdown_seconds,
     ),
 )
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: FlexitConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: FlexitConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator = entry.runtime_data.coordinator
-    async_add_entities(
-        FlexitSensor(coordinator, description) for description in SENSOR_DESCRIPTIONS
-    )
+    coordinator = entry.runtime_data
+    entities: list[SensorEntity] = [
+        FlexitSensor(coordinator, d) for d in SENSORS if coordinator.has(d.param)
+    ]
+    entities.append(FlexitQuietUntilSensor(coordinator, "quiet_until"))
+    async_add_entities(entities)
 
 
 class FlexitSensor(FlexitEntity, SensorEntity):
-    """A single read-only measurement from the fan."""
+    entity_description: FlexitSensorDescription
 
-    entity_description: FlexitSensorEntityDescription
-
-    def __init__(self, coordinator, description: FlexitSensorEntityDescription) -> None:
+    def __init__(self, coordinator, description: FlexitSensorDescription) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._param = description.param
 
     @property
-    def native_value(self) -> int | float:
-        return self.entity_description.value_fn(self._status)
+    def native_value(self):
+        return self.entity_description.value_fn(self.coordinator.value(self._param))
+
+
+class FlexitQuietUntilSensor(FlexitEntity, SensorEntity):
+    """When the quiet bath period ends (unknown when it is not running)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:timer-sand"
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.quiet_until
