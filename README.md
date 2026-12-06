@@ -15,8 +15,14 @@ The Bodø Supreme has no official Home Assistant integration. This integration w
 
 ## Features
 
-- **Sensors**: temperature, humidity, air quality (relative index), fan speed
-- **Switches**: Boost (forced ventilation), 24-hour mode
+- **Sensors**: temperature, humidity, air quality (relative index), fan speed, boost time remaining
+- **Switches**: Boost, 24-hour mode, scheduled silent mode, interval ventilation, motion sensor, light sensor, allow cloud (turn off to keep the fan off Flexit's servers)
+- **Quiet bath**: turns humidity control off and stops a running boost for a set time (default 120 min), then restores the previous mode. There is a switch, a duration number, and the action `flexit_bodo_supreme.start_quiet_bath` (optional `minutes`) for automations. The end time is stored, so a restart of Home Assistant still restores it.
+- **Humidity control**: off / auto / manual threshold, threshold 40–80 % (manual mode only), airflow when humidity triggers (60 / 90 / 115 m³/h; 60 is the quiet one), run-on time, excess-humidity sensor
+- **Air quality and temperature control**: mode, threshold and airflow
+- **Airflow** for motion/light, 24-hour mode and interval ventilation; silent mode start and end time
+- Options flow for the polling interval (30–600 s, default 90 s) and a reconfigure flow to change IP, port or PIN
+- Settings the fan does not support (it answers `FD`) are skipped, so no dead entities. Some units have no temperature control, for example.
 - Device is placed in the "Bad" (bathroom) area by default when first added
 
 ## Installation
@@ -48,14 +54,20 @@ The integration polls the fan for real during setup to verify the device ID/PIN 
 
 ## Entities
 
-| Entity | Type | Notes |
-|---|---|---|
-| `sensor.<name>_temperature` | Sensor | °C |
-| `sensor.<name>_humidity` | Sensor | % |
-| `sensor.<name>_air_quality` | Sensor | Raw index reported by the fan, not a calibrated ppm reading — treat as relative |
-| `sensor.<name>_speed` | Sensor | Current fan speed |
-| `switch.<name>_boost` | Switch | Forced ventilation ("boost") mode |
-| `switch.<name>_24_timers_modus` | Switch | 24-hour mode |
+The original entities keep their unique ids, so updating from 0.1.0 keeps history and automations. Main ones:
+
+| Entity | Type | Parameter | Notes |
+|---|---|---|---|
+| Temperature / Humidity / Air quality / Speed | Sensor | 0x0021 / 0x0025 / 0x0320 / 0x004B | Air quality is a relative index |
+| Boost, 24-hour mode | Switch | 0x0006, 0x030D | |
+| Quiet bath | Switch | (0x000F, 0x0006) | Timed, handled in Home Assistant |
+| Humidity control | Select | 0x000F | off / auto / manual |
+| Humidity threshold | Number | 0x0019 | 40–80 %, used in manual mode |
+| Airflow on humidity | Select | 0x031A | 60 / 90 / 115 m³/h |
+| High humidity | Binary sensor | 0x0304 | Fan is running because of humidity |
+| Run-on time | Number | 0x0066 | 0–60 min |
+
+See `protocol.py` for every parameter.
 
 ## Technical background
 
@@ -75,10 +87,23 @@ The integration polls every 90 seconds by default — the Homey community found 
 
 None of this is a secret extracted from Flexit's servers — it's all observed from the local network traffic between the official app and the fan on your own LAN. This integration doesn't bypass any authentication; it talks to the fan with the device ID and PIN you provide, the same way the app does.
 
+The protocol turns out to be the Blauberg "Smart House" UDP protocol: the Bodø Supreme uses the same controller as the Blauberg O2 Supreme (also sold as Duka S8 Wi-Fi and Vents Arc Smart). Blauberg documents it and the full parameter table in the O2 Supreme manual. The checksum above is the same as Blauberg's (16-bit sum from the `02` type byte). The payload is a function byte (`01` read, `03` write and reply, `06` reply) followed by parameter numbers and values, with `FF` switching the parameter page, `FE` marking a multi-byte value and `FD` marking an unsupported parameter. `protocol.py` encodes and decodes that generally, so new fields need only a parameter number.
+
 ## Known limitations
 
-- Only the fields exposed by the app's own dashboard have been decoded from the status payload; other bytes in the 53-byte response are unidentified and not yet exposed as entities.
+- Parameters beyond those confirmed on real Bodø Supreme units are taken from the Blauberg O2 Supreme table.
 - No cloud/away-from-home support — this is local-network-only, same as the protocol it's built on.
+
+## Development
+
+```
+pip install pytest-homeassistant-custom-component
+pytest
+```
+
+The tests run the protocol and the whole integration in Home Assistant against a simulated fan on localhost UDP.
+
+Version 0.2.0 (quiet bath, humidity control and the extra settings) was written with Claude (Anthropic's AI) and tested against real fans by @ludoergosum.
 
 ## Disclaimer
 

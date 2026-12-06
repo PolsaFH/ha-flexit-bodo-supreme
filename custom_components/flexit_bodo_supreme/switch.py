@@ -1,68 +1,93 @@
-"""Switch platform for Flexit Bodø Supreme (boost and 24-hour mode)."""
+"""Switches."""
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FlexitConfigEntry
-from .coordinator import FlexitDataUpdateCoordinator
+from . import protocol
 from .entity import FlexitEntity
-from .protocol import FanStatus
+from .protocol import P
+
+# Reads come from the coordinator; writes go one at a time.
+PARALLEL_UPDATES = 1
 
 
 @dataclass(frozen=True, kw_only=True)
-class FlexitSwitchEntityDescription(SwitchEntityDescription):
-    is_on_fn: Callable[[FanStatus], bool]
-    set_fn: Callable[[FlexitDataUpdateCoordinator, bool], Any]
+class FlexitSwitchDescription(SwitchEntityDescription):
+    param: int
 
 
-SWITCH_DESCRIPTIONS: tuple[FlexitSwitchEntityDescription, ...] = (
-    FlexitSwitchEntityDescription(
-        key="boost",
-        name="Boost",
-        icon="mdi:fan-plus",
-        is_on_fn=lambda status: status.forced_ventilation_active,
-        set_fn=lambda coordinator, on: coordinator.async_set_boost(on),
-    ),
-    FlexitSwitchEntityDescription(
-        key="mode_24h",
-        name="24-timers modus",
-        icon="mdi:clock-outline",
-        is_on_fn=lambda status: status.mode_24h,
-        set_fn=lambda coordinator, on: coordinator.async_set_24h_mode(on),
-    ),
+SWITCHES: tuple[FlexitSwitchDescription, ...] = (
+    FlexitSwitchDescription(key="boost", param=P.BOOST, icon="mdi:fan-plus"),
+    FlexitSwitchDescription(key="mode_24h", param=P.MODE_24H, icon="mdi:clock-outline"),
+    FlexitSwitchDescription(key="silent_mode", param=P.SILENT_MODE, icon="mdi:volume-off"),
+    FlexitSwitchDescription(key="interval_mode", param=P.INTERVAL_MODE, icon="mdi:timer-sync-outline"),
+    FlexitSwitchDescription(key="motion_sensor", param=P.MOTION_SENSOR, icon="mdi:motion-sensor", entity_category=EntityCategory.CONFIG),
+    FlexitSwitchDescription(key="light_sensor", param=P.LIGHT_SENSOR, icon="mdi:brightness-6", entity_category=EntityCategory.CONFIG),
+    FlexitSwitchDescription(key="cloud_allowed", param=P.CLOUD_ALLOWED, icon="mdi:cloud-off-outline", entity_category=EntityCategory.CONFIG),
 )
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: FlexitConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: FlexitConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator = entry.runtime_data.coordinator
-    async_add_entities(
-        FlexitSwitch(coordinator, description) for description in SWITCH_DESCRIPTIONS
-    )
+    coordinator = entry.runtime_data
+    entities: list[SwitchEntity] = [
+        FlexitSwitch(coordinator, d) for d in SWITCHES if coordinator.has(d.param)
+    ]
+    if coordinator.has(P.HUMIDITY_CONTROL):
+        entities.append(FlexitQuietBathSwitch(coordinator, "quiet_bath"))
+    async_add_entities(entities)
 
 
 class FlexitSwitch(FlexitEntity, SwitchEntity):
-    """A single writable mode on the fan (boost or 24-hour mode)."""
+    entity_description: FlexitSwitchDescription
 
-    entity_description: FlexitSwitchEntityDescription
-
-    def __init__(self, coordinator, description: FlexitSwitchEntityDescription) -> None:
+    def __init__(self, coordinator, description: FlexitSwitchDescription) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._param = description.param
+
+    @property
+    def is_on(self) -> bool | None:
+        return protocol.as_bool(self.coordinator.value(self._param))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.async_write({self._param: 1})
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_write({self._param: 0})
+
+
+class FlexitQuietBathSwitch(FlexitEntity, SwitchEntity):
+    """'Stille bad': humidity control off (and boost stopped) for N minutes, then restored."""
+
+    _attr_icon = "mdi:shower-head"
+    _param = P.HUMIDITY_CONTROL
 
     @property
     def is_on(self) -> bool:
-        return self.entity_description.is_on_fn(self._status)
+        return self.coordinator.quiet_active
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        until = self.coordinator.quiet_until
+        return {
+            "minutes": self.coordinator.quiet_minutes,
+            "until": until.isoformat() if until else None,
+        }
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.entity_description.set_fn(self.coordinator, True)
+        await self.coordinator.async_start_quiet()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.entity_description.set_fn(self.coordinator, False)
+        await self.coordinator.async_stop_quiet()
+
+    async def async_start_quiet_bath(self, minutes: int | None = None) -> None:
+        await self.coordinator.async_start_quiet(minutes)

@@ -1,22 +1,31 @@
-"""Constants for the Flexit Bodø Supreme integration."""
+"""Constants for the Flexit Bodø Supreme integration (extended fork)."""
 from __future__ import annotations
-
-from datetime import timedelta
 
 DOMAIN = "flexit_bodo_supreme"
 
 CONF_DEVICE_ID = "device_id"
 CONF_PIN = "pin"
+CONF_SCAN_INTERVAL = "scan_interval"
 
-DEFAULT_PORT = 4000
 DEFAULT_NAME = "Bad vifte"
+DEFAULT_PORT = 4000
+DEFAULT_PIN = "1111"
 
-# The Homey community found that polling faster than ~30s makes the air
-# quality reading drift/misbehave, and recommended ~90s. We default to that.
-DEFAULT_SCAN_INTERVAL = timedelta(seconds=90)
+# Polling faster than ~30 s makes the air quality reading misbehave (seen by
+# Homey users); 90 s is the recommended value.
+DEFAULT_SCAN_INTERVAL = 90
+MIN_SCAN_INTERVAL = 30
+MAX_SCAN_INTERVAL = 600
 
-UDP_TIMEOUT = 5  # seconds to wait for a single response before giving up
-UDP_RETRIES = 2  # extra attempts if a request times out (UDP has no delivery guarantee)
+UDP_TIMEOUT = 3.0
+UDP_RETRIES = 2
+
+# Quiet bath ("stille bad"): humidity control is paused for this long.
+DEFAULT_QUIET_MINUTES = 120
+MIN_QUIET_MINUTES = 5
+MAX_QUIET_MINUTES = 480
 
 MANUFACTURER = "Flexit"
 MODEL = "Bodø Supreme"
+
+SERVICE_START_QUIET_BATH = "start_quiet_bath"

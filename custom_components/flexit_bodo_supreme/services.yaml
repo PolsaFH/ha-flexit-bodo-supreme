@@ -1,0 +1,13 @@
+start_quiet_bath:
+  target:
+    entity:
+      integration: flexit_bodo_supreme
+      domain: switch
+  fields:
+    minutes:
+      required: false
+      selector:
+        number:
+          min: 5
+          max: 480
+          unit_of_measurement: min
